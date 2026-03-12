@@ -166,11 +166,79 @@ def get_download_url(storage_path: str) -> str | None:
         return None
 
 
+def check_viewer() -> bool:
+    return st.session_state.get("is_viewer", False)
+
 def check_admin() -> bool:
     return st.session_state.get("is_admin", False)
 
+def render_login_wall():
+    """Full-page login — leadership access only."""
+    st.markdown("""
+    <div style="max-width:420px;margin:4rem auto;">
+    <div style="background:linear-gradient(135deg,#0f172a,#1e3a5f);color:white;
+                border-radius:12px;padding:1.5rem;text-align:center;margin-bottom:1.5rem;">
+      <div style="font-size:2.5rem;">👔</div>
+      <h2 style="margin:0.5rem 0 0;font-size:1.3rem;font-weight:700;">CLC Leadership</h2>
+      <p style="margin:0.4rem 0 0;opacity:0.7;font-size:0.85rem;">
+        Cowandilla Learning Centre
+      </p>
+    </div>
+    </div>
+    """, unsafe_allow_html=True)
 
-# ── FOLDER RENDERER ────────────────────────────────────────────────────────────
+    col_l, col_m, col_r = st.columns([1, 2, 1])
+    with col_m:
+        pwd = st.text_input("Enter access password", type="password", key="login_wall_pwd")
+        if st.button("🔓 Enter", key="login_wall_btn", type="primary", use_container_width=True):
+            try:
+                admin_pass = st.secrets.get("admin_password", "CLC2026admin")
+            except Exception:
+                admin_pass = "CLC2026admin"
+            if pwd == admin_pass:
+                st.session_state.is_viewer = True
+                st.session_state.is_admin  = True
+                st.rerun()
+            else:
+                st.error("🚫 This area is for CLC Leadership only. If you have arrived here in error, please return to the staff portal.")
+
+
+# ── MAIN ───────────────────────────────────────────────────────────────────────
+def main():
+    if not check_viewer():
+        render_login_wall()
+        return
+
+    # Header
+    st.markdown("""
+    <div style="background:linear-gradient(135deg,#0f172a,#1e3a5f);
+                color:white;border-radius:12px;padding:1.25rem 1.5rem;
+                margin-bottom:1.5rem;">
+      <h1 style="margin:0;font-size:1.4rem;font-weight:700;">👔 CLC Leadership</h1>
+      <p style="margin:0.3rem 0 0;opacity:0.7;font-size:0.85rem;">
+        Leadership documents and resources — Cowandilla Learning Centre
+      </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    with st.sidebar:
+        st.markdown("### ⚙️ Session")
+        st.success("✅ Leadership access")
+        if st.button("🚪 Logout", key="sidebar_logout"):
+            st.session_state.is_viewer = False
+            st.session_state.is_admin  = False
+            st.rerun()
+        st.markdown("---")
+        st.caption("CLC Leadership · Cowandilla Learning Centre")
+
+    st.markdown("")
+
+    for folder_key, folder_cfg in FOLDERS.items():
+        render_folder(folder_key, folder_cfg)
+
+
+if __name__ == "__main__":
+    main()
 def render_folder(folder_key: str, folder_cfg: dict):
     docs = load_docs(folder_key)
 
@@ -289,57 +357,4 @@ def render_folder(folder_key: str, folder_cfg: dict):
     st.markdown("---")
 
 
-# ── MAIN ───────────────────────────────────────────────────────────────────────
-def main():
-    # Header
-    st.markdown("""
-    <div style="background:linear-gradient(135deg,#0f172a,#1e3a5f);
-                color:white;border-radius:12px;padding:1.25rem 1.5rem;
-                margin-bottom:1.5rem;">
-      <h1 style="margin:0;font-size:1.4rem;font-weight:700;">👔 CLC Leadership</h1>
-      <p style="margin:0.3rem 0 0;opacity:0.7;font-size:0.85rem;">
-        Leadership documents and resources — Cowandilla Learning Centre
-      </p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    # Sidebar admin login
-    with st.sidebar:
-        st.markdown("### ⚙️ Admin")
-        if check_admin():
-            st.success("✅ Admin mode active")
-            if st.button("Logout", key="sidebar_logout"):
-                st.session_state.is_admin = False
-                st.rerun()
-        else:
-            st.markdown("**Login to upload documents**")
-            pwd = st.text_input("Password", type="password", key="sidebar_pwd")
-            if st.button("Login", key="sidebar_login", type="primary"):
-                try:
-                    admin_pass = st.secrets.get("admin_password", "CLC2026admin")
-                except Exception:
-                    admin_pass = "CLC2026admin"
-                if pwd == admin_pass:
-                    st.session_state.is_admin = True
-                    st.success("✅ Logged in")
-                    st.rerun()
-                else:
-                    st.error("Incorrect password")
-        st.markdown("---")
-        st.caption("CLC Leadership · Cowandilla Learning Centre")
-
-    # Show admin status inline if logged in
-    if check_admin():
-        st.success("🔐 Admin mode — upload panels are open in each folder below")
-    else:
-        st.info("👈 Open the sidebar to log in as admin and upload documents")
-
-    st.markdown("")
-
-    # Render each folder
-    for folder_key, folder_cfg in FOLDERS.items():
-        render_folder(folder_key, folder_cfg)
-
-
-if __name__ == "__main__":
-    main()
+# ── LOGIN / AUTH ───────────────────────────────────────────────────────────────
